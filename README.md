@@ -2,7 +2,7 @@
 
 <img src="docs/assets/switchyard.jpg" alt="Switchyard logo: a linocut-style rail yard inside a circle" width="160" height="160" />
 
-[![Switchyard Trailer](https://youtube.com)](https://www.youtube.com/watch?v=HUFnQWE4aSU)
+[![Switchyard Trailer](https://img.youtube.com/vi/HUFnQWE4aSU/0.jpg)](https://www.youtube.com/watch?v=HUFnQWE4aSU)
 
 
 Turn GitHub pull-request review feedback into clean markdown, tame huge "Files changed" lists, and keep working when
