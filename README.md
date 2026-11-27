@@ -1,5 +1,7 @@
 # Switchyard
 
+<img src="docs/assets/switchyard.jpg" alt="Switchyard logo: a linocut-style rail yard inside a circle" width="160" height="160" />
+
 Turn GitHub pull-request review feedback into clean markdown, tame huge "Files changed" lists, and keep working when
 GitHub changes its page. A browser extension for Chrome and Firefox (Safari is experimental). Everything runs locally in
 your browser: no server, no account, no telemetry, no AI inside.

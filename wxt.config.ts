@@ -11,6 +11,7 @@ export default defineConfig({
   manifest: ({ browser, command, manifestVersion }) => ({
     name: 'Switchyard',
     description: 'Capture PR review feedback as markdown and filter Files changed. Local only, no network.',
+    icons: { 16: 'icon/16.png', 32: 'icon/32.png', 48: 'icon/48.png', 96: 'icon/96.png', 128: 'icon/128.png' },
     permissions: ['storage', 'clipboardWrite'],
     host_permissions: ['https://github.com/*'],
     // Never granted at install: the popup's Access tab asks, per org, when the user clicks Allow.
