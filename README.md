@@ -1,5 +1,7 @@
 # Switchyard
 
+<img src="docs/assets/switchyard.jpg" alt="Switchyard logo: a linocut-style rail yard inside a circle" width="160" height="160" />
+
 [![Switchyard Trailer](https://img.youtube.com/vi/VbEMfj1Y7oc/0.jpg)](https://youtu.be/VbEMfj1Y7oc)
 
 
