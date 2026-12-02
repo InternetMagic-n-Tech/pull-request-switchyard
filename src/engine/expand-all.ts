@@ -43,14 +43,29 @@ function isClickable(el: Element): boolean {
   );
 }
 
-export async function clickAllLoadMore(reg: LocatorRegistry, opts: LoadMoreOpts = {}): Promise<LoadMoreResult> {
+const ALL_KEYS = ['load.more', 'files.loadDiff', 'review.loadMore'] as const;
+const DIFF_KEYS = ['files.loadDiff'] as const;
+
+function collect(reg: LocatorRegistry, keys: readonly (typeof ALL_KEYS)[number][]): Element[] {
+  const seen = new Set<Element>();
+  for (const k of keys) for (const el of reg.all(k, document, { deep: false })) seen.add(el);
+  return Array.from(seen);
+}
+
+export function clickAllLoadMore(reg: LocatorRegistry, opts: LoadMoreOpts = {}): Promise<LoadMoreResult> {
+  return clickLoop(reg, ALL_KEYS, opts);
+}
+
+export function loadAllDiffs(reg: LocatorRegistry, opts: LoadMoreOpts = {}): Promise<LoadMoreResult> {
+  return clickLoop(reg, DIFF_KEYS, opts);
+}
+
+async function clickLoop(reg: LocatorRegistry, keys: readonly (typeof ALL_KEYS)[number][], opts: LoadMoreOpts): Promise<LoadMoreResult> {
   const { maxRounds = 30, quietMs = 500, maxClicksPerButton = 20 } = opts;
   const counts = new WeakMap<Element, number>();
   let clicks = 0;
   for (let round = 0; round < maxRounds; round++) {
-    const targets = reg
-      .all('load.more', document, { deep: false })
-      .filter(el => isClickable(el) && (counts.get(el) ?? 0) < maxClicksPerButton);
+    const targets = collect(reg, keys).filter(el => isClickable(el) && (counts.get(el) ?? 0) < maxClicksPerButton);
     if (!targets.length) return { clicks, rounds: round, capped: false };
     for (const el of targets) {
       counts.set(el, (counts.get(el) ?? 0) + 1);

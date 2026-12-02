@@ -15,8 +15,11 @@ export interface Layer {
 export const KIND_ORDER: Record<LayerKind, number> = { builtin: 0, pack: 1, jest: 2, global: 3, repo: 4, path: 5, temp: 6 };
 
 export const LIST_LABELS: Record<string, string> = {
+  language: 'Code (language files)',
+  text: 'Text files',
   tests: 'Tests',
   snapshots: 'Snapshots',
+  migrations: 'Database migrations',
   generated: 'Generated / lockfiles',
   docs: 'Docs',
   images: 'Images (incl. SVG)',
@@ -26,19 +29,36 @@ export const LIST_LABELS: Record<string, string> = {
 const IMAGES = '**/*.{png,jpg,jpeg,gif,webp,avif,bmp,ico,icns,tif,tiff,heic,svg,svgz}';
 
 export const LIST_HINTS: Record<string, string> = {
-  tests: 'Files that are tests (spec, test, __tests__, mocks). Used by Hide tests, Only tests and Tests removed.',
-  snapshots: 'Snapshot files (__snapshots__, .snap and any stack packs you enabled). Used by Hide snapshots and Only snapshots.',
-  generated: 'Generated files: lockfiles, build output, minified files, source maps. Used by Hide generated.',
-  docs: 'Documentation files such as markdown.',
-  images: 'Image files including SVG. Used by Hide images / SVG.',
-  binary: 'Binary files: images, fonts, archives, PDFs, audio and video. Used by Hide binary files.',
+  language: 'Source code in a programming, markup or script language. Claims a file only when no more specific list does (tests, snapshots, migrations, generated, docs, images, binary).',
+  text: 'Plain text and configuration data (txt, json, yaml, toml, csv, xml...). Claims a file only when no more specific list does.',
+  tests: 'Files that are tests (spec, test, __tests__, mocks). A row in the Files changed matrix.',
+  snapshots: 'Snapshot files (__snapshots__, .snap and any stack packs you enabled). Checked before tests, so a snapshot inside a tests folder is a snapshot.',
+  migrations: 'Database migration files (migrations folders, Alembic, Prisma, Flyway, Liquibase and similar).',
+  generated: 'Generated files: lockfiles, build output, minified files, source maps.',
+  docs: 'Documentation files such as markdown and README files.',
+  images: 'Image files including SVG.',
+  binary: 'Binary files: images, fonts, archives, PDFs, audio and video, plus any file GitHub says is binary.',
 };
+
+const CODE =
+  '**/*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,py,pyi,rb,go,rs,java,kt,kts,scala,swift,m,mm,c,h,cc,cpp,cxx,hpp,hh,cs,fs,vb,php,lua,pl,pm,r,jl,dart,ex,exs,erl,hs,clj,cljs,groovy,sh,bash,zsh,ps1,sql,vue,svelte,astro,css,scss,sass,less,html,htm}';
 
 export const BUILTIN_LAYER: Layer = {
   id: 'builtin',
   label: 'Built-in',
   kind: 'builtin',
   lists: {
+    language: [CODE, '**/{Dockerfile,Makefile}'],
+    text: ['**/*.{txt,json,jsonc,json5,yml,yaml,toml,ini,cfg,conf,env,properties,csv,tsv,xml}'],
+    migrations: [
+      '**/migrations/**',
+      '**/migrate/**',
+      '**/alembic/versions/**',
+      '**/prisma/migrations/**',
+      '**/flyway/**',
+      '**/liquibase/**',
+      '**/*.migration.{js,ts,sql}',
+    ],
     tests: [
       '**/__tests__/**',
       '**/__mocks__/**',
@@ -57,7 +77,7 @@ export const BUILTIN_LAYER: Layer = {
       '**/yarn.lock',
       '**/*.generated.*',
     ],
-    docs: ['**/*.md', '**/*.mdx', 'docs/**'],
+    docs: ['**/*.{md,mdx,rst,adoc}', 'docs/**', '**/{README,CHANGELOG,CONTRIBUTING,LICENSE,NOTICE}*'],
     images: [IMAGES],
     binary: [
       IMAGES,

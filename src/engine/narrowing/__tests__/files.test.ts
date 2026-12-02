@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LocatorRegistry } from '../../selectors/registry';
 import { hunkKind, parsePathText, readFileEntries, statusOf } from '../files';
-import { row, rowNew } from '../testing';
+import { digest, row, rowNew } from '../testing';
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -51,6 +51,21 @@ describe('readFileEntries', () => {
       [2, 'deleted', 'src/gone.test.ts', undefined],
       [3, 'renamed-modified', 'packages/ui/src/Button.ts', 'src/Button.ts'],
       [4, 'unknown', 'src/big.ts', undefined],
+    ]);
+  });
+
+  it('reads every row when only some rows carry a screen-reader path', () => {
+    const plain = (n: number, path: string) =>
+      `<div id="diff-${digest(n)}" role="region"><h3><a href="#d"><code>\u200e${path}\u200e</code></a></h3></div>`;
+    document.body.innerHTML = [
+      plain(1, 'src/alpha.ts'),
+      rowNew(2, 'src/beta/new-name.ts', null, 'src/old-name.ts'),
+      plain(3, 'src/gamma.ts'),
+    ].join('');
+    expect(readFileEntries(new LocatorRegistry()).map(e => [e.path, e.oldPath])).toEqual([
+      ['src/alpha.ts', undefined],
+      ['src/beta/new-name.ts', 'src/old-name.ts'],
+      ['src/gamma.ts', undefined],
     ]);
   });
 

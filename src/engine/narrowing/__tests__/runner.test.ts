@@ -1,12 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LocatorRegistry } from '../../selectors/registry';
-import { digest, row, rowNew } from '../testing';
+import { digest, row, rowNew, preset } from '../testing';
 import { HideController } from '../hide';
 import { BUILTIN_LAYER } from '../lists';
-import { PRESETS, decide, type Filter } from '../presets';
 import { FilterRunner } from '../runner';
 
-const preset = (id: string) => PRESETS.find(p => p.id === id)!;
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 function setup() {
@@ -19,40 +17,6 @@ const css = () => document.querySelector('style[data-sy-hide]')?.textContent ?? 
 beforeEach(() => {
   document.body.innerHTML = '';
   document.head.querySelectorAll('style[data-sy-hide]').forEach(s => s.remove());
-});
-
-describe('presets', () => {
-  it('every preset explains itself on hover', () => {
-    for (const p of PRESETS) expect((p.hint ?? '').length > 20).toBe(true);
-  });
-});
-
-describe('decide', () => {
-  const never = () => false;
-  const always = () => true;
-  it('show-only keeps matches and hides the rest', () => {
-    const f = preset('tests-removed');
-    expect(decide(f, 'deleted', always)).toBe('keep');
-    expect(decide(f, 'modified', always)).toBe('hide');
-    expect(decide(f, 'deleted', never)).toBe('hide');
-  });
-  it('hide mode hides matches', () => {
-    expect(decide(preset('hide-tests'), 'modified', always)).toBe('hide');
-    expect(decide(preset('hide-tests'), 'modified', never)).toBe('keep');
-  });
-  it('never hides files whose status is unknown under a status filter', () => {
-    expect(decide(preset('only-new'), 'unknown', never)).toBe('keep');
-    expect(decide(preset('hide-tests'), 'unknown', never)).toBe('keep');
-  });
-  it('renamed presets include renamed-modified', () => {
-    expect(decide(preset('only-renamed'), 'renamed-modified', never)).toBe('keep');
-    expect(decide(preset('only-edited'), 'renamed', never)).toBe('hide');
-  });
-  it('supports a custom filter', () => {
-    const f: Filter = { id: 'x', label: 'x', mode: 'hide', statuses: ['added'], list: { id: 'docs', in: true } };
-    expect(decide(f, 'added', always)).toBe('hide');
-    expect(decide(f, 'added', never)).toBe('keep');
-  });
 });
 
 describe('HideController', () => {
@@ -83,7 +47,9 @@ describe('FilterRunner', () => {
     expect(hide.has(digest(3))).toBe(true);
     expect(hide.has(digest(4))).toBe(false);
     const s = runner.stats();
-    expect(s).toEqual({ rendered: 4, hidden: 2, undetermined: 1, byStatus: { added: 0, deleted: 2, modified: 1, renamed: 0, 'renamed-modified': 0, unknown: 1 } });
+    expect(s).toMatchObject({ rendered: 4, hidden: 2, undetermined: 1, byStatus: { added: 0, deleted: 2, modified: 1, renamed: 0, 'renamed-modified': 0, unknown: 1 }, diffState: 'idle' });
+    expect(s.cells.tests).toEqual({ new: 0, edited: 1, moved: 0, deleted: 1 });
+    expect(s.cells.language.deleted).toBe(1);
     runner.stop();
   });
 
@@ -133,7 +99,7 @@ describe('FilterRunner', () => {
     runner.start(preset('hide-images'));
     expect([1, 2, 3, 4].map(n => hide.has(digest(n)))).toEqual([true, true, false, false]);
     runner.start(preset('hide-binary'));
-    expect([1, 2, 3, 4].map(n => hide.has(digest(n)))).toEqual([true, true, false, true]);
+    expect([1, 2, 3, 4].map(n => hide.has(digest(n)))).toEqual([false, false, false, true]); // images are their own row, so only the page-notice file is binary
     runner.stop();
   });
 

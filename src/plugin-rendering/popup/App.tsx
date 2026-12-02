@@ -154,7 +154,7 @@ export default function App() {
         <ResetPanel onCancel={() => setTab('doctor')} />
       )}
       <p className="text-[10px] text-muted-foreground">
-        Tools are in the "Switchyard" tab on the left of a PR page. Nothing leaves your browser. Rich-text export and AI
+        Tools are in the "Switchyard" tab on the edge of a PR page. Nothing leaves your browser. Rich-text export and AI
         locator repair: coming soon.
       </p>
     </main>

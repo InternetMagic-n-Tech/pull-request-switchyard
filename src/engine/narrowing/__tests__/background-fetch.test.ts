@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handleFetchFile, rawOriginFor } from '../background-fetch';
+import { handleFetchDiff, handleFetchFile, rawOriginFor } from '../background-fetch';
 
 const msg = { repo: 'acme/widgets', ref: 'abc1234', path: 'package.json' };
 const res = (status: number, body = '') => async () => ({ ok: status >= 200 && status < 300, status, text: async () => body });
@@ -58,5 +58,36 @@ describe('handleFetchFile', () => {
 
   it('scopes the permission to one org', () => {
     expect(rawOriginFor('acme')).toBe('https://raw.githubusercontent.com/acme/*');
+  });
+});
+
+describe('handleFetchDiff', () => {
+  const url = 'https://github.com/acme/widgets/compare/main...feature/a%231.diff';
+  const allow = (granted: string[]) => async (o: string) => granted.includes(o);
+
+  it('refuses until every Allow origin is granted and never fetches', async () => {
+    let fetched = false;
+    const r = await handleFetchDiff({ url }, { hasPermission: allow(['https://raw.github.com/*']), fetchFn: async () => ((fetched = true), { ok: true, status: 200, text: async () => '' }) });
+    expect(r.reason).toBe('permission');
+    expect(fetched).toBe(false);
+  });
+
+  it('fetches with credentials once allowed', async () => {
+    let init: RequestInit | undefined;
+    const r = await handleFetchDiff({ url }, { hasPermission: async () => true, fetchFn: async (_u, i) => ((init = i), { ok: true, status: 200, text: async () => 'diff --git a/x b/x' }) });
+    expect(r).toEqual({ ok: true, text: 'diff --git a/x b/x' });
+    expect(init?.credentials).toBe('include');
+  });
+
+  it('rejects anything that is not a github.com compare diff URL', async () => {
+    for (const bad of ['https://evil.test/acme/w/compare/a...b.diff', 'https://github.com/acme/w/raw/a/b.diff', 'https://github.com/acme/w/compare/a...b', 'https://github.com/acme/w/compare/a...b.diff?x=1']) {
+      const r = await handleFetchDiff({ url: bad }, { hasPermission: async () => true, fetchFn: async () => ({ ok: true, status: 200, text: async () => '' }) });
+      expect(r.message).toBe('invalid request');
+    }
+  });
+
+  it('reports HTTP errors', async () => {
+    const r = await handleFetchDiff({ url }, { hasPermission: async () => true, fetchFn: res(406) });
+    expect(r).toEqual({ ok: false, reason: 'error', message: 'HTTP 406' });
   });
 });

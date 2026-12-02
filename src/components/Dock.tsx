@@ -1,6 +1,7 @@
-import { Component, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Button } from '@/components/primitives/button';
 import { getDoctorLevel, subscribeDoctor, type DoctorLevel } from '@/engine/health/state';
+import { panelSide, type PanelSide } from '@/engine/storage';
 import { githubIsDark } from '@/engine/theme';
 import { cn } from '@/utils/index';
 import { ReviewersSection } from './ReviewersSection';
@@ -20,6 +21,12 @@ const SUMMARY = { ok: 'all checks passed', warn: 'needs attention', error: 'prob
 
 function PanelInner() {
   const [open, setOpen] = useState(false);
+  const [side, setSide] = useState<PanelSide>('left');
+  useEffect(() => {
+    void panelSide.getValue().then(setSide);
+    return panelSide.watch(setSide);
+  }, []);
+  const right = side === 'right';
   const ref = useRef<HTMLDivElement>(null);
   const level = useSyncExternalStore(subscribeDoctor, getDoctorLevel);
   const dot = <span className={cn('inline-block h-2.5 w-2.5 shrink-0 rounded-full', DOT[level ?? 'none'])} />;
@@ -28,10 +35,10 @@ function PanelInner() {
   return (
     <div
       ref={ref}
-      className={cn('fixed left-0 z-[2147483000] font-sans text-xs text-foreground', open ? 'top-3' : 'top-1/3', githubIsDark() && 'dark')}
+      className={cn('fixed z-[2147483000] font-sans text-xs text-foreground', right ? 'right-0' : 'left-0', open ? 'top-3' : 'top-1/3', githubIsDark() && 'dark')}
     >
       {open ? (
-        <div className="flex max-h-[calc(100dvh-1.5rem)] w-64 max-w-[90vw] flex-col rounded-r-lg border border-l-0 bg-background shadow-lg has-[textarea]:w-[28rem]">
+        <div className={cn('flex max-h-[calc(100dvh-1.5rem)] w-64 max-w-[90vw] flex-col border bg-background shadow-lg has-[textarea]:w-[28rem]', right ? 'rounded-l-lg border-r-0' : 'rounded-r-lg border-l-0')}>
           <header className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
             <span
               className="flex items-center gap-2 text-sm font-semibold"
@@ -40,9 +47,14 @@ function PanelInner() {
               {dot}
               Switchyard
             </span>
-            <Button size="sm" variant="outline" title="Hide this panel. The Switchyard tab stays on the left edge so you can open it again." onClick={() => setOpen(false)} aria-label="Close panel">
-              Close ×
-            </Button>
+            <span className="flex gap-1">
+              <Button size="sm" variant="outline" title={`Move this panel to the ${right ? 'left' : 'right'} edge of the page, so the other side (and GitHub's file tree) stays visible. Remembered.`} onClick={() => void panelSide.setValue(right ? 'left' : 'right')} aria-label="Switch side">
+                {right ? '⇠' : '⇢'}
+              </Button>
+              <Button size="sm" variant="outline" title={`Hide this panel. The Switchyard tab stays on the ${right ? 'right' : 'left'} edge so you can open it again.`} onClick={() => setOpen(false)} aria-label="Close panel">
+                Close ×
+              </Button>
+            </span>
           </header>
           <div className="min-h-0 space-y-3 overflow-auto p-3">
             <HarvestSection />
@@ -61,7 +73,7 @@ function PanelInner() {
         <button
           onClick={() => setOpen(true)}
           title={`Open Switchyard: capture review feedback as markdown, filter files, and more. The dot shows the Doctor's verdict: ${SUMMARY[level ?? 'none']}.`}
-          className="flex items-center gap-2 rounded-r-md border border-l-0 bg-background px-2 py-4 text-xs font-semibold shadow-md hover:bg-accent [writing-mode:vertical-rl]"
+          className={cn('flex items-center gap-2 border bg-background px-2 py-4 text-xs font-semibold shadow-md hover:bg-accent [writing-mode:vertical-rl]', right ? 'rounded-l-md border-r-0' : 'rounded-r-md border-l-0')}
         >
           {dot}
           Switchyard

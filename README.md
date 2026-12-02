@@ -1,6 +1,7 @@
 # Switchyard
 
-<img src="docs/assets/switchyard.jpg" alt="Switchyard logo: a linocut-style rail yard inside a circle" width="160" height="160" />
+[![Switchyard Trailer](https://img.youtube.com/vi/VbEMfj1Y7oc/0.jpg)](https://youtu.be/VbEMfj1Y7oc)
+
 
 Turn GitHub pull-request review feedback into clean markdown, tame huge "Files changed" lists, and keep working when
 GitHub changes its page. A browser extension for Chrome and Firefox (Safari is experimental). Everything runs locally in
@@ -43,7 +44,7 @@ E2E), and from a repo's Jest config.
 **Doctor** checks them and shows its verdict as a dot and a toolbar badge. A **DevTools sidebar** lets you repair a
 locator in a few minutes. See [selector drift](#when-github-changes-its-page-selector-drift).
 
-**Easy to use.** A small tab on the left edge of a PR page opens the tools. Every button, field and menu has a hover hint.
+**Easy to use.** A small tab on the left edge of a PR page opens the tools (the panel's ⇢ button moves it to the right edge). Every button, field and menu has a hover hint.
 
 ## Install and run
 
@@ -84,7 +85,7 @@ mistakes and leaves style alone).
    4. Read the alert above the text box. Green means consistent; amber or red says exactly what is missing.
    5. Edit or select what you need, then **Copy** (floating button on the box, or the one below it) or **Download**.
       Nothing reaches your clipboard until you click.
-3. **Filter files** on the Files changed tab with the preset buttons. **Restore all** brings everything back instantly.
+3. **Filter files** on the Files changed tab with the checkbox matrix: rows are kinds of file (code, text, tests, snapshots, migrations, generated, docs, images, binary, other), columns are kinds of change (new, edited, moved, deleted). Untick a box to hide those files; the small number under each box is how many files are in it. A file belongs to its most specific row (snapshots, tests, migrations, generated, docs, images, binary, then code, then text). **Restore all** ticks everything again. Under the matrix, **File types** lets you add your own row (for example GraphQL: name plus globs such as `**/*.{graphql,gql}`); your types are checked before the built-in rows, and their patterns also appear under File patterns. **Load all diffs**, **Expand tree** and **Collapse tree** help the extension learn every file's status.
 4. The **toolbar popup** has four tabs: **Doctor** (health checks and a diagnostics report), **Locators** (export,
    import or clear your saved selectors), **Access** (optional permission to read repo files) and **Reset** (wipe the
    extension's memory, with a yes/no confirmation).
@@ -179,11 +180,16 @@ Every key, what it finds, and what to select in the Elements panel when you repa
 | `suggestion.table` | Copilot suggestion diff table | The table of code lines inside the suggestion box. |
 | `suggestion.marker` | +/- marker inside a diff line | The + or - sign at the start of a changed code line in the suggestion. |
 | `suggestion.codeText` | Code text inside a suggestion diff cell (excludes the +/- marker and line numbers) | The code text of one line in the suggestion table (not the line numbers, not the + or -). |
+| `files.loadDiff` | "Load Diff" button inside a file section on Files changed (diffs GitHub has not drawn yet) | A file's "Load Diff" button on the Files changed tab. |
+| `review.loadMore` | "Load more" button under a review in the Conversation timeline (inside the review wrapper, id pullrequestreview-N) | The "Load more" button at the bottom of a review's thread list on the Conversation tab. |
 | `load.more` | "Load more" style buttons | A "Load more" or "Load diff" style button. |
 | `files.row` | One file's section on Files changed (older virtualized list: data-path-digest + data-index; newer list: id="diff-<digest>") | One file's whole section on the Files changed tab. |
 | `tree.root` | The file tree on the left of Files changed | The whole file tree list: the element with role="tree" and the label "File Tree". |
 | `tree.item` | One folder or file entry in the file tree (its id is the path) | One row of the file tree. Files have no expand arrow; folders do. |
-| `files.path` | File header path text (screen-reader text carries "old renamed to new") | The file name in a file's header on the Files changed tab. |
+| `tree.status` | Status icon of a file entry in the file tree (octicon-file-added / -removed / -moved / -diff); a direct child of the visual wrapper, so folder icons are excluded | The small coloured file icon at the left of a file in the file tree (green new, red removed, yellow moved, grey edited). |
+| `tree.link` | Link inside a file entry in the file tree; its href is "#diff-<digest>", the id of that file's section | The file name link in a file's row in the file tree. |
+| `tree.toggle` | Expand/collapse arrow of a folder row in the file tree (row = first div inside the folder li) | The small arrow at the right of a folder row in the file tree. |
+| `files.path` | File header path element (its screen-reader child, when present, carries "old renamed to new") | The file name in a file's header on the Files changed tab. |
 | `files.hunk` | Hunk header line ("@@ -a,b +c,d @@") inside a file row | The "@@ -1,5 +1,5 @@" line inside a file's diff. |
 | `commits.button` | Commit range picker button on Files changed | The "All commits" button on Files changed that opens the commit picker. |
 | `commits.list` | Commit range list inside the picker popover | The list of commits inside the opened commit picker. |
@@ -192,6 +198,7 @@ Every key, what it finds, and what to select in the Elements panel when you repa
 | `commits.description` | Commit author and time | The author and time line in a picker entry. |
 | `commits.sha` | Short commit SHA | The short commit id at the right of a picker entry. |
 | `pr.headSha` | Element or input exposing the PR head commit SHA | An element or hidden input that holds the PR's newest commit id. |
+| `pr.refs` | The two branch labels in the PR header, in document order: base (merging into) first, head (from) second | The base and head branch names in the PR header ("wants to merge N commits into BASE from HEAD"). Pick one; the other is found in the same place. |
 | `pr.headRef` | PR head branch name label | The head branch name shown near the PR title. |
 
 ## Settings worth knowing
@@ -205,13 +212,12 @@ Every key, what it finds, and what to select in the Elements panel when you repa
   switches to the normal behaviour after one up-front permission prompt.
 - **Agents.** Include or leave out each bot, edit the author names that identify it, add your own, and choose whether its
   comments are labelled (one global default plus a per-agent override).
-- **File patterns.** Pick a list (tests, snapshots, generated, docs, images, binary), add globs one per line (`**/*.stories.tsx`,
+- **File patterns.** Pick a list (code, text, tests, snapshots, migrations, generated, docs, images, binary), add globs one per line (`**/*.stories.tsx`,
   `!src/keep.test.ts`; capitals are ignored), and save them temporarily, for the repo, globally, or for one folder
   (useful in monorepos). **Stack packs** add ready-made patterns for iOS, Android and E2E setups.
 - **Detect from Jest config.** Reads the config files you list, as text, and never runs them. The first time, allow access
   to that organization in the popup's **Access** tab.
-- **Files changed hides, it never reloads.** Only files GitHub has drawn are known to status filters, so on long lists use
-  **Load all** and scroll once. Path-based filters (tests, snapshots, images...) judge every file in the tree.
+- **Files changed hides, it never reloads.** A file's status comes from the PR's file list, the file tree icons or its drawn diff, in that order. A file whose status is still unknown is hidden only when its whole row is unticked. Status is never guessed from the +/- counts in a file header, because a file with only deletions looks the same as a deleted one. Use **Expand tree** or **Load all diffs** to cover the rest.
 
 ## Privacy and permissions
 
@@ -223,7 +229,7 @@ remote code.
 | Access to `github.com` | Read the page you are viewing and inject the panel. |
 | `storage` | Save your settings, saved selectors and remembered captures locally. |
 | `clipboardWrite` | Make the **Copy** buttons work. Only used when you click one. |
-| `raw.githubusercontent.com/<org>/*` (optional) | Only if you click **Allow** in the popup's Access tab, per organization, revocable there. Used to read files you list (such as Jest configs) with your own GitHub session. |
+| `raw.githubusercontent.com/<org>/*`, `raw.github.com/*`, `*.github.com/*`, `patch-diff.githubusercontent.com/*` (optional) | Only if you click **Allow** in the popup's Access tab (one prompt for all four; the last is where GitHub redirects a public repository's `.diff`), revocable there. Used to read files you list (such as Jest configs) and the PR's compare diff (every file's status) with your own GitHub session. Without it, status comes from the file tree icons and drawn diffs. |
 
 Production builds also forbid network access from the extension's own pages. Repo config files are read as text and
 never executed. The extension never changes GitHub data: it does not post, resolve or edit comments.
@@ -239,7 +245,7 @@ never executed. The extension never changes GitHub data: it does not post, resol
 | Comments marked "from rendered HTML" | The comment's menu did not offer Copy Markdown | Fine, but less exact. The alert says what the menu offered. |
 | Something exists that the extension says is missing | A wrong saved selector shadows the built-in one | DevTools sidebar, **Reset all**, or popup **Reset** tab. |
 | Browser clipboard prompt | The opt-in "Let GitHub copy" mode is on | Untick it, or click Allow once. |
-| Filter buttons do nothing | Files not loaded or drawn yet | **Load all**, scroll once, check the Doctor's "Files list rows" and "File tree" lines. |
+| Matrix boxes do nothing | Files not known yet, or the file list could not be read | **Expand tree** or **Load all diffs**, check the Doctor's "Files list rows" and "File tree" lines. |
 | Settings vanish in dev | `pnpm dev` started without its kept profile | Keep `.dev-profile/`; use the built extension in your normal browser. |
 
 ## Project layout and development
@@ -256,7 +262,7 @@ Stack: [WXT](https://wxt.dev), React, TypeScript, Tailwind with shadcn-style com
 
 - Locators live in `src/engine/selectors/defaults.ts`. A test fails if a new key lacks its plain-language description and
   "what to select" text, because those power the inspector tooltips.
-- Every control in the interface needs a hover hint; presets and lists have their own hint tests.
+- Every control in the interface needs a hover hint; lists have their own hint tests.
 - Adding or fixing support for a review bot: follow `docs/reviewer-capture.md`.
 
 ## Limits

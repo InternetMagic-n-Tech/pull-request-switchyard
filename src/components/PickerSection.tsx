@@ -60,7 +60,13 @@ export function PickerSection({ getHost }: { getHost: () => Element | null }) {
   const save = () => {
     if (!chosen || !key) return;
     return persist(
-      { ...registry.getOverrides(), [key]: { selectors: [chosen.selector], ...(shadow.length ? { shadowPath: shadow } : {}) } },
+      {
+        ...registry.getOverrides(),
+        [key]: {
+          selectors: [chosen.selector],
+          ...(shadow.length ? { shadowPath: shadow } : {}),
+        },
+      },
       `Saved pattern for ${key}`,
     );
   };
@@ -75,108 +81,144 @@ export function PickerSection({ getHost }: { getHost: () => Element | null }) {
   const report = Object.entries(registry.report());
 
   return (
-    <section className="space-y-2">
-      <h3
-        className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+    <details open className="group">
+      <summary
+        className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
         title="Repair tool for when GitHub changes its page. Pick a locator, click the right element on the page, and save. (The Elements panel in DevTools has a fuller version.)"
       >
         Inspector
-      </h3>
-      <select
-        title={key ? `${DEFAULT_LOCATORS[key].description}\n\nSelect: ${DEFAULT_LOCATORS[key].pick}` : 'Choose which locator you are fixing. Nothing is saved until you do.'}
-        className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
-        value={key}
-        onChange={e => setKey(e.target.value as LocatorKey | '')}
-      >
-        <option value="" title="Choose which locator you are fixing. Nothing is saved until you do.">Choose what you are fixing…</option>
-        {KEYS.map(k => (
-          <option key={k} value={k} title={`${DEFAULT_LOCATORS[k].description}\n\nSelect: ${DEFAULT_LOCATORS[k].pick}`}>
-            {k}
-            {registry.getOverrides()[k] ? ' *' : ''}
+      </summary>
+      <section className="mt-2 space-y-2">
+        <select
+          title={
+            key
+              ? `${DEFAULT_LOCATORS[key].description}\n\nSelect: ${DEFAULT_LOCATORS[key].pick}`
+              : 'Choose which locator you are fixing. Nothing is saved until you do.'
+          }
+          className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
+          value={key}
+          onChange={e => setKey(e.target.value as LocatorKey | '')}
+        >
+          <option value="" title="Choose which locator you are fixing. Nothing is saved until you do.">
+            Choose what you are fixing…
           </option>
-        ))}
-      </select>
-      {key ? (
-        <>
-          <p className="text-[10px]">{DEFAULT_LOCATORS[key].description}</p>
-          <p className="text-[10px] text-muted-foreground">
-            <span className="font-medium text-foreground">Select:</span> {DEFAULT_LOCATORS[key].pick}
-          </p>
-        </>
-      ) : (
-        <p className="text-[10px] text-muted-foreground">Pick a locator first. Hover a name for what it is and what to select.</p>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" disabled={picking || !key} title={key ? 'Then click the element on the page that this locator should find. Press Esc to cancel.' : 'Choose which locator you are fixing first.'} onClick={pick}>
-          Pick element
-        </Button>
-        <Button variant="ghost" disabled={!hasOverride} title="Remove your saved selector for this locator and go back to the built-in one." onClick={reset}>
-          Reset to default
-        </Button>
-      </div>
-      {cands.length > 0 && (
-        <div className="space-y-1">
-          <ul className="max-h-32 space-y-1 overflow-auto">
-            {cands.map((c, i) => (
-              <li key={c.selector}>
-                <label className="flex items-start gap-1 text-[10px]" title={`Matches ${c.matchCount} element(s) on this page. The best choice matches what you want, and ideally only that.`}>
-                  <input type="radio" checked={i === sel} onChange={() => setSel(i)} className="mt-0.5" />
-                  <span className="break-all font-mono">
-                    {c.selector} <span className="text-muted-foreground">({c.matchCount})</span>
-                  </span>
-                </label>
+          {KEYS.map(k => (
+            <option key={k} value={k} title={`${DEFAULT_LOCATORS[k].description}\n\nSelect: ${DEFAULT_LOCATORS[k].pick}`}>
+              {k}
+              {registry.getOverrides()[k] ? ' *' : ''}
+            </option>
+          ))}
+        </select>
+        {key ? (
+          <>
+            <p className="text-[10px]">{DEFAULT_LOCATORS[key].description}</p>
+            <p className="text-[10px] text-muted-foreground">
+              <span className="font-medium text-foreground">Select:</span> {DEFAULT_LOCATORS[key].pick}
+            </p>
+          </>
+        ) : (
+          <p className="text-[10px] text-muted-foreground">Pick a locator first. Hover a name for what it is and what to select.</p>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="secondary"
+            disabled={picking || !key}
+            title={
+              key ? 'Then click the element on the page that this locator should find. Press Esc to cancel.' : 'Choose which locator you are fixing first.'
+            }
+            onClick={pick}
+          >
+            Pick element
+          </Button>
+          <Button variant="ghost" disabled={!hasOverride} title="Remove your saved selector for this locator and go back to the built-in one." onClick={reset}>
+            Reset to default
+          </Button>
+        </div>
+        {cands.length > 0 && (
+          <div className="space-y-1">
+            <ul className="max-h-32 space-y-1 overflow-auto">
+              {cands.map((c, i) => (
+                <li key={c.selector}>
+                  <label
+                    className="flex items-start gap-1 text-[10px]"
+                    title={`Matches ${c.matchCount} element(s) on this page. The best choice matches what you want, and ideally only that.`}
+                  >
+                    <input type="radio" checked={i === sel} onChange={() => setSel(i)} className="mt-0.5" />
+                    <span className="break-all font-mono">
+                      {c.selector} <span className="text-muted-foreground">({c.matchCount})</span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            {shadow.length > 0 && (
+              <p
+                className="break-all font-mono text-[10px] text-muted-foreground"
+                title="This element is inside a shadow root (a hidden sub-tree). The path lists the host elements to open, outermost first, and is saved with the selector."
+              >
+                shadow: {shadow.join(' >> ')}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="outline" title="Highlights every element this selector matches on the page. Nothing is saved." onClick={test}>
+                Test
+              </Button>
+              <Button
+                title="Saves the chosen selector for this locator. Your selector is tried before the built-in one. If it makes things worse, remove it with Reset to default."
+                disabled={!key}
+                onClick={save}
+              >
+                Update CSS &amp; shadow DOM pattern
+              </Button>
+            </div>
+          </div>
+        )}
+        {msg && <p className="text-xs">{msg}</p>}
+
+        <details className="text-xs">
+          <summary
+            className="cursor-pointer text-muted-foreground"
+            title="After a capture: how many elements each locator found. Red 0 means that locator found nothing."
+          >
+            Locator health
+          </summary>
+          <ul className="mt-1 space-y-0.5 font-mono text-[10px]">
+            {report.length === 0 && <li className="text-muted-foreground">Run Capture or Load all first.</li>}
+            {report.map(([k, n]) => (
+              <li key={k} className={n === 0 ? 'text-destructive' : ''}>
+                {k}: {n}
               </li>
             ))}
           </ul>
-          {shadow.length > 0 && (
-            <p className="break-all font-mono text-[10px] text-muted-foreground" title="This element is inside a shadow root (a hidden sub-tree). The path lists the host elements to open, outermost first, and is saved with the selector.">shadow: {shadow.join(' >> ')}</p>
-          )}
-          <div className="grid grid-cols-2 gap-2">
-            <Button variant="outline" title="Highlights every element this selector matches on the page. Nothing is saved." onClick={test}>
-              Test
-            </Button>
-            <Button title="Saves the chosen selector for this locator. Your selector is tried before the built-in one. If it makes things worse, remove it with Reset to default." disabled={!key} onClick={save}>Update CSS &amp; shadow DOM pattern</Button>
-          </div>
-        </div>
-      )}
-      {msg && <p className="text-xs">{msg}</p>}
+          <Button size="sm" variant="ghost" title="Update the list" onClick={() => refresh(n => n + 1)}>
+            Refresh
+          </Button>
+        </details>
 
-      <details className="text-xs">
-        <summary className="cursor-pointer text-muted-foreground" title="After a capture: how many elements each locator found. Red 0 means that locator found nothing.">Locator health</summary>
-        <ul className="mt-1 space-y-0.5 font-mono text-[10px]">
-          {report.length === 0 && <li className="text-muted-foreground">Run Capture or Load all first.</li>}
-          {report.map(([k, n]) => (
-            <li key={k} className={n === 0 ? 'text-destructive' : ''}>
-              {k}: {n}
-            </li>
-          ))}
-        </ul>
-        <Button size="sm" variant="ghost" title="Update the list" onClick={() => refresh(n => n + 1)}>
-          Refresh
-        </Button>
-      </details>
-
-      <details className="text-xs">
-        <summary className="cursor-pointer text-muted-foreground" title="Tools for reporting a problem. They never include comment text.">Diagnostics</summary>
-        <Button
-          size="sm"
-          variant="outline"
-          className="mt-1"
-          title="Copies details about how GitHub draws the Files changed list (row positions, no file contents)."
-          onClick={async () => setMsg((await copyText(probeFilesList(registry))) ? 'Probe JSON copied' : 'Copy blocked')}
-        >
-          Probe Files list
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className="mt-1 ml-1"
-          title="Copies a description of this page's structure (element names, classes, counts). No comment text, no links. Safe to paste into a bug report or an AI assistant."
-          onClick={async () => setMsg((await copyText(buildDiagnostics(registry).text)) ? 'Diagnostics copied' : 'Copy blocked')}
-        >
-          Copy page diagnostics
-        </Button>
-      </details>
-    </section>
+        <details className="text-xs">
+          <summary className="cursor-pointer text-muted-foreground" title="Tools for reporting a problem. They never include comment text.">
+            Diagnostics
+          </summary>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-1"
+            title="Copies details about how GitHub draws the Files changed list (row positions, no file contents)."
+            onClick={async () => setMsg((await copyText(probeFilesList(registry))) ? 'Probe JSON copied' : 'Copy blocked')}
+          >
+            Probe Files list
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-1 ml-1"
+            title="Copies a description of this page's structure (element names, classes, counts). No comment text, no links. Safe to paste into a bug report or an AI assistant."
+            onClick={async () => setMsg((await copyText(buildDiagnostics(registry).text)) ? 'Diagnostics copied' : 'Copy blocked')}
+          >
+            Copy page diagnostics
+          </Button>
+        </details>
+      </section>
+    </details>
   );
 }

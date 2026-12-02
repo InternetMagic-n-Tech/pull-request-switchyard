@@ -8,7 +8,6 @@ export interface FileEntry {
   path: string;
   oldPath?: string;
   status: FileStatus;
-  /** The diff area says the file is binary (GitHub shows no hunks for it). */
   binary: boolean;
 }
 
@@ -39,9 +38,9 @@ export function readFileEntries(reg: LocatorRegistry, root: ParentNode = documen
   const out: FileEntry[] = [];
   for (const row of reg.all('files.row', root, { deep: false, track: false })) {
     const el = row as HTMLElement;
-    // Older layout: data-path-digest. Newer layout: the section's id is "diff-<digest>" (the same SHA-256 of the file path).
     const digest = el.dataset.pathDigest || el.id.replace(/^diff-/, '');
-    const text = reg.first('files.path', row, { track: false })?.textContent;
+    const pathEl = reg.first('files.path', row, { track: false });
+    const text = pathEl?.querySelector('.sr-only')?.textContent || pathEl?.textContent;
     if (!/^[0-9a-f]{8,64}$/i.test(digest) || !text) continue;
     const { path, oldPath } = parsePathText(text);
     const hunk = reg.first('files.hunk', row, { track: false })?.textContent ?? null;

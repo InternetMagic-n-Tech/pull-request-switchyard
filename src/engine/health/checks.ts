@@ -1,3 +1,4 @@
+import { readTreeEntries } from '../narrowing/tree-status';
 import { HOOK_ATTR } from '../clipboard';
 import { threadRangeDetail } from '../harvest/thread';
 import { worstSeverity, type Issue } from '../harvest/validate';
@@ -173,10 +174,19 @@ export function runDoctor(reg: LocatorRegistry, opts: DoctorOpts = {}): DoctorRe
     const rows = reg.all('files.row', doc, { deep: false, track: false });
     const tree = reg.first('tree.root', doc, { deep: false, track: false });
     add('tree.root', 'File tree', tree ? 'ok' : 'skip', tree ? `${reg.all('tree.item', tree, { deep: false, track: false }).length} entries` : 'not shown on this page (when it is closed, filters cannot hide entries in it)');
+    if (tree) {
+      const entries = readTreeEntries(reg, doc);
+      const known = entries.filter(e => e.status !== 'unknown').length;
+      if (entries.length) add('tree.status', 'File tree status icons', known ? 'ok' : 'warn', known ? `${known} of ${entries.length} files have a readable status` : 'no status icon recognised: status filters fall back to loaded diffs only');
+    }
+    const refs = reg.all('pr.refs', doc, { track: false, deep: false });
+    add('pr.refs', 'Branch names', refs.length >= 2 ? 'ok' : 'skip', refs.length >= 2 ? `${refs[0].textContent?.trim()} ← ${refs[1].textContent?.trim()}` : 'not found: the compare diff cannot be requested, so file status comes from the tree and drawn diffs');
     add('files.row', 'Files list rows', rows.length ? 'ok' : 'warn', rows.length ? `${rows.length} rendered` : 'no "files.row" matches (virtualized list not found)');
     if (rows.length) {
       const first = rows[0];
       check('files.path', 'File header path', first, 'fail');
+      const withPath = rows.filter(r => reg.first('files.path', r, { track: false })).length;
+      if (withPath < rows.length) add('files.path.coverage', 'File header paths', 'warn', `only ${withPath} of ${rows.length} rows have a readable path; filters cannot hide the rest`);
       const hunks = rows.filter(r => reg.first('files.hunk', r, { track: false })).length;
       add('files.hunk', 'Hunk headers', hunks ? 'ok' : 'warn', hunks ? `${hunks} of ${rows.length} rows (the rest may be collapsed or not loaded)` : 'none found: file status filters cannot tell new/deleted/edited apart');
     }
@@ -199,8 +209,9 @@ export function runDoctor(reg: LocatorRegistry, opts: DoctorOpts = {}): DoctorRe
     );
   }
 
-  const more = reg.all('load.more', doc, { deep: false, track: false });
-  add('load.more', 'Load more buttons', 'ok', more.length ? `${more.length} present` : 'none (everything loaded)');
+  const more = new Set<Element>();
+  for (const k of ['load.more', 'files.loadDiff', 'review.loadMore'] as const) for (const el of reg.all(k, doc, { deep: false, track: false })) more.add(el);
+  add('load.more', 'Load more buttons', 'ok', more.size ? `${more.size} present` : 'none (everything loaded)');
 
   return finish();
 }

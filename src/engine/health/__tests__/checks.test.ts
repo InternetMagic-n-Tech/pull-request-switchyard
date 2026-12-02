@@ -124,6 +124,14 @@ describe('runDoctor', () => {
     expect(status(run('/o/r/pull/1/files'), 'files.hunk')).toBe('warn');
   });
 
+  it('warns when some Files rows have no readable path', () => {
+    document.documentElement.setAttribute(HOOK_ATTR, '1');
+    document.body.innerHTML = row(1, 'src/a.ts', null) + '<div data-path-digest="abc" data-index="2"></div>';
+    const r = run('/o/r/pull/1/files');
+    expect(status(r, 'files.path.coverage')).toBe('warn');
+    expect(r.checks.find(c => c.id === 'files.path.coverage')?.detail).toMatch(/1 of 2/);
+  });
+
   it('maps failing checks to the locator keys that can repair them', () => {
     expect(keysForCheck({ id: 'thread.path', status: 'fail' })).toEqual(['thread.path']);
     expect(keysForCheck({ id: 'comment.menu', status: 'warn' })).toEqual(['comment.menu.react', 'comment.menu.details']);

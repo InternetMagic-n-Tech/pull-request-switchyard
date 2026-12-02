@@ -10,12 +10,14 @@ export type PageMsg =
   | { type: 'inspect:test'; selector: string; shadowPath: string[] }
   | { type: 'inspect:save'; key: string; selector: string; shadowPath: string[] }
   | { type: 'inspect:reset'; key: string }
-  | { type: 'inspect:restore'; key: string; previous: LocatorOverride | null };
+  | { type: 'inspect:restore'; key: string; previous: LocatorOverride | null }
+  | { type: 'permissions:changed' };
 
 export type BgMsg =
   | { type: 'doctor:report'; report: DoctorReport }
   | { type: 'relay'; tabId: number; payload: PageMsg }
-  | { type: 'fetch-file'; repo: string; ref: string; path: string };
+  | { type: 'fetch-file'; repo: string; ref: string; path: string }
+  | { type: 'fetch-diff'; url: string };
 
 export interface FetchReply {
   ok: boolean;

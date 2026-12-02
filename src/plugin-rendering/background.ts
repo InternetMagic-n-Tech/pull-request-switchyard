@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { storage } from '#imports';
 import type { BgMsg } from '@/engine/bridge/messages';
 import type { DoctorReport } from '@/engine/health/checks';
-import { handleFetchFile } from '@/engine/narrowing/background-fetch';
+import { handleFetchDiff, handleFetchFile } from '@/engine/narrowing/background-fetch';
 
 const COLORS = { error: '#d1242f', warn: '#bf8700' } as const;
 
@@ -34,8 +34,22 @@ export default defineBackground(() => {
       }).then(sendResponse);
       return true;
     }
+    if (msg.type === 'fetch-diff') {
+      void handleFetchDiff(msg, {
+        hasPermission: origin => browser.permissions.contains({ origins: [origin] }),
+        fetchFn: (url, init) => fetch(url, init),
+      }).then(sendResponse);
+      return true;
+    }
     return false;
   });
+
+  const tellTabs = () => {
+    void browser.tabs.query({ url: 'https://github.com/*' }).then(tabs => {
+      for (const t of tabs) if (t.id != null) browser.tabs.sendMessage(t.id, { type: 'permissions:changed' }).catch(() => {});
+    });
+  };
+  browser.permissions.onAdded?.addListener(tellTabs);
 
   browser.tabs.onRemoved.addListener(tabId => void storage.removeItem(`session:doctor:${tabId}`));
 });

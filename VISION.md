@@ -26,8 +26,8 @@ show only new and edited comments, plus what was resolved. New and edited thread
 Codex, Gemini and Sourcery are placeholders; you can add your own. Each agent can be included or left out, and labelled in
 the output (one global setting, overridable per agent).
 
-**4. Filter Files changed.** One-click presets hide or isolate tests, snapshots, generated files, images (including
-SVG), binary files, and new, deleted, edited or renamed files. What counts as a test or snapshot comes from layered
+**4. Filter Files changed.** A checkbox matrix of file kinds (code, text, tests, snapshots, migrations, generated, docs, images including
+SVG, binary) against changes (new, edited, moved, deleted) hides or isolates any combination. What counts as a test or snapshot comes from layered
 pattern lists: built-ins, stack packs (iOS, Android, E2E), a repo's Jest config, and your own global, per-repo,
 per-folder and temporary patterns. Hiding never reloads anything and restores instantly, and the file tree on the left follows along (folders that
 become empty disappear too).
@@ -38,7 +38,7 @@ a toolbar badge. A **DevTools sidebar** in the Elements panel is the repair loop
 refine it (shadow DOM included), test, save. Saves are compared against the Doctor before and after, with Undo. A
 **diagnostics report** describes the page's structure without any comment text, safe to paste to an AI assistant.
 
-**6. Easy to use.** A small tab on the left edge of a PR page opens the panel. The toolbar popup holds Doctor, Locators,
+**6. Easy to use.** A small tab on the edge of a PR page (left by default, switchable) opens the panel. The toolbar popup holds Doctor, Locators,
 Access and Reset. Every control has a plain-language hover hint.
 
 ## Principles
@@ -66,8 +66,9 @@ Access and Reset. Every control has a plain-language hover hint.
 
 ## Privacy and network
 
-- Host permission is `github.com` only. Reading repo files (for example Jest configs) is optional: a per-organization
-  permission you grant by clicking Allow in the popup, revocable there, used only when you ask.
+- Host permission is `github.com` only. Reading repo files (for example Jest configs) and the PR's compare diff is optional: a
+  permission set (one organization's raw files, raw.github.com, *.github.com and patch-diff.githubusercontent.com) you grant by clicking Allow in the popup,
+  revocable there.
 - Production builds forbid network access from the extension's own pages. Repo configs are read as text and never
   executed. No analytics, no remote code, no sniffing of GitHub's network traffic or private endpoints.
 - The diagnostics report and the DevTools tools never include comment text.

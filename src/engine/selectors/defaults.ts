@@ -115,6 +115,17 @@ export const DEFAULT_LOCATORS = {
     selectors: ['button, [role="button"]'],
     text: '^\\s*(load more|load diff|load \\d+ more|show hidden|show \\d+ hidden|show more)\\b',
   },
+  'files.loadDiff': {
+    description: '"Load Diff" button inside a file section on Files changed (diffs GitHub has not drawn yet)',
+    pick: "A file's \"Load Diff\" button on the Files changed tab.",
+    selectors: ['[id^="diff-"] button[data-telemetry-action="pull_requests.diff.load_more"]', '[id^="diff-"] button'],
+    text: '^\\s*load diff\\b',
+  },
+  'review.loadMore': {
+    description: '"Load more" button under a review in the Conversation timeline (inside the review wrapper, id pullrequestreview-N)',
+    pick: "The \"Load more\" button at the bottom of a review's thread list on the Conversation tab.",
+    selectors: ['[id^="pullrequestreview-"] button.ajax-pagination-btn', 'button.ajax-pagination-btn'],
+  },
   'files.row': {
     description: 'One file\'s section on Files changed (older virtualized list: data-path-digest + data-index; newer list: id="diff-<digest>")',
     pick: "One file's whole section on the Files changed tab.",
@@ -130,10 +141,25 @@ export const DEFAULT_LOCATORS = {
     pick: 'One row of the file tree. Files have no expand arrow; folders do.',
     selectors: ['li[role="treeitem"]'],
   },
+  'tree.status': {
+    description: 'Status icon of a file entry in the file tree (octicon-file-added / -removed / -moved / -diff); a direct child of the visual wrapper, so folder icons are excluded',
+    pick: 'The small coloured file icon at the left of a file in the file tree (green new, red removed, yellow moved, grey edited).',
+    selectors: ['.PRIVATE_TreeView-item-visual > svg', '[class*="TreeViewItemVisual"] > svg'],
+  },
+  'tree.link': {
+    description: 'Link inside a file entry in the file tree; its href is "#diff-<digest>", the id of that file\'s section',
+    pick: "The file name link in a file's row in the file tree.",
+    selectors: ['a[href^="#diff-"]'],
+  },
+  'tree.toggle': {
+    description: 'Expand/collapse arrow of a folder row in the file tree (row = first div inside the folder li)',
+    pick: 'The small arrow at the right of a folder row in the file tree.',
+    selectors: ['.PRIVATE_TreeView-item-toggle', '[class*="TreeViewItemToggle"]'],
+  },
   'files.path': {
-    description: 'File header path text (screen-reader text carries "old renamed to new")',
+    description: 'File header path element; its screen-reader child, when present, carries "old renamed to new"',
     pick: "The file name in a file's header on the Files changed tab.",
-    selectors: ['h3 a code .sr-only', 'h3 a code'],
+    selectors: ['h3 a code'],
   },
   'files.hunk': {
     description: 'Hunk header line ("@@ -a,b +c,d @@") inside a file row',
@@ -175,6 +201,11 @@ export const DEFAULT_LOCATORS = {
     description: 'Element or input exposing the PR head commit SHA',
     pick: "An element or hidden input that holds the PR's newest commit id.",
     selectors: ['input[name="expected_head_oid"]', 'input[name="head_sha"]', '[data-head-sha]'],
+  },
+  'pr.refs': {
+    description: 'The two branch labels in the PR header, in document order: base (merging into) first, head (from) second',
+    pick: 'The base and head branch names in the PR header ("wants to merge N commits into BASE from HEAD"). Pick one; the other is found in the same place.',
+    selectors: ['header [class*="PageHeader-Description"] a[href*="/tree/"]', '.base-ref, .head-ref'],
   },
   'pr.headRef': {
     description: 'PR head branch name label',

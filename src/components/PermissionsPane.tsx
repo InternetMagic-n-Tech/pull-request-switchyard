@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { storage } from '#imports';
 import { Button } from '@/components/primitives/button';
-import { rawOriginFor } from '@/engine/narrowing/background-fetch';
+import { accessOriginsFor, GITHUB_ACCESS_ORIGINS } from '@/engine/narrowing/background-fetch';
+
+const LAST_ORG_KEY = 'local:lastAccessOrg';
 
 async function activeOrg(): Promise<string> {
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  const tabs = await browser.tabs.query({ url: 'https://github.com/*', active: true });
+  const [tab] = tabs.length ? tabs : await browser.tabs.query({ url: 'https://github.com/*' });
+  let found = '';
   try {
-    return tab?.url ? (new URL(tab.url).pathname.split('/')[1] ?? '') : '';
+    found = tab?.url ? (new URL(tab.url).pathname.split('/')[1] ?? '') : '';
   } catch {
-    return '';
+    found = '';
   }
+  if (/^[\w.-]+$/.test(found)) {
+    await storage.setItem(LAST_ORG_KEY, found);
+    return found;
+  }
+  return (await storage.getItem<string>(LAST_ORG_KEY)) ?? '';
 }
 
 export function PermissionsPane() {
@@ -19,7 +29,7 @@ export function PermissionsPane() {
 
   const refresh = useCallback(async () => {
     const all = await browser.permissions.getAll();
-    setGranted((all.origins ?? []).filter(o => o.startsWith('https://raw.githubusercontent.com/')));
+    setGranted((all.origins ?? []).filter(o => o.startsWith('https://raw.githubusercontent.com/') || GITHUB_ACCESS_ORIGINS.includes(o)));
   }, []);
 
   useEffect(() => {
@@ -27,13 +37,13 @@ export function PermissionsPane() {
     void refresh();
   }, [refresh]);
 
-  const origin = org ? rawOriginFor(org) : '';
-  const has = origin !== '' && granted.includes(origin);
+  const origins = org ? accessOriginsFor(org) : [];
+  const has = origins.length > 0 && origins.every(o => granted.includes(o));
   const valid = /^[\w.-]+$/.test(org);
 
   const request = async () => {
-    const ok = await browser.permissions.request({ origins: [origin] });
-    setMsg(ok ? `Allowed: ${origin}` : 'Not allowed.');
+    const ok = await browser.permissions.request({ origins });
+    setMsg(ok ? `Allowed: ${origins.join(', ')}` : 'Not allowed.');
     await refresh();
   };
   const revoke = async (o: string) => {
@@ -45,8 +55,8 @@ export function PermissionsPane() {
   return (
     <section className="space-y-2">
       <p className="text-muted-foreground">
-        Optional. Lets the extension read files you list (for example Jest configs) from your repos using your GitHub
-        session. Nothing is sent anywhere, and nothing is requested until you click Allow.
+        Optional. Lets the extension read files you list (for example Jest configs) and the PR's file list from GitHub
+        using your GitHub session. Nothing is sent anywhere else, and nothing is requested until you click Allow.
       </p>
       <label className="block space-y-1" title="The GitHub organization (or user) whose repository files you want the extension to be able to read, for example acme.">
         <span className="font-medium">GitHub organization</span>
@@ -57,12 +67,13 @@ export function PermissionsPane() {
           onChange={e => setOrg(e.target.value.trim())}
         />
       </label>
+      {!valid && <p className="text-[10px] text-muted-foreground">Enter a GitHub organization or user name to enable Allow.</p>}
       {valid && (
         <p className="break-all font-mono text-[10px] text-muted-foreground">
-          {origin} {has ? '(allowed)' : '(not allowed)'}
+          {origins.join('  ')} {has ? '(allowed)' : '(not allowed)'}
         </p>
       )}
-      <Button disabled={!valid || has} title="Chrome will ask you to confirm. Only files in that organization on raw.githubusercontent.com can then be read, and only when you ask (for example Detect from Jest config)." onClick={request}>
+      <Button disabled={!valid || has} title="Chrome will ask you to confirm. It allows that organization's files on raw.githubusercontent.com, plus raw.github.com, *.github.com and patch-diff.githubusercontent.com, so the extension can read Jest configs and the PR's file list. Nothing is read until you ask or open a Files changed page." onClick={request}>
         Allow reading {valid ? org : '…'} files
       </Button>
       {granted.length > 0 && (

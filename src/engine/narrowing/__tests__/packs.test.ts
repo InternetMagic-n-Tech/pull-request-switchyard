@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYER, inList, verdict } from '../lists';
 import { PACKS, folderLayer, packLayer } from '../packs';
-import { PRESETS } from '../presets';
 
 const REPO = 'o/r';
 const pack = (id: string) => PACKS.find(p => p.id === id)!;
@@ -42,12 +41,5 @@ describe('folder layers (monorepos)', () => {
     expect(inList(l, 'snapshots', REPO, 'apps/ios/Goldens/keep/a.png')).toBe(false);
     expect(inList(l, 'snapshots', REPO, 'apps/android/Goldens/a.png')).toBe(false);
     expect(verdict(l, 'snapshots', REPO, 'apps/ios/Goldens/a.png').decidedBy).toBe('Folder apps/ios/');
-  });
-});
-
-describe('snapshot presets', () => {
-  it('offers both only and hide', () => {
-    expect(PRESETS.map(p => p.id)).toContain('only-snapshots');
-    expect(PRESETS.map(p => p.id)).toContain('hide-snapshots');
   });
 });

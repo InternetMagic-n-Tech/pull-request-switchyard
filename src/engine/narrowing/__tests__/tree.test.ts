@@ -2,11 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { LocatorRegistry } from '../../selectors/registry';
 import { HideController } from '../hide';
 import { BUILTIN_LAYER } from '../lists';
-import { PRESETS } from '../presets';
 import { FilterRunner } from '../runner';
-import { digest, rowNew } from '../testing';
+import { digest, rowNew, preset } from '../testing';
 
-// Shape taken from GitHub's file tree: ul[role=tree] > li[role=treeitem][id=<path>] (folders have aria-expanded) > ul[role=group] > files.
 const file = (path: string) => `<li role="treeitem" id="${path}" aria-level="2" aria-label="${path.split('/').pop()}"></li>`;
 const folder = (path: string, children: string) => `<li role="treeitem" id="${path}" aria-level="1" aria-expanded="true"><ul role="group">${children}</ul></li>`;
 const TREE = `<ul role="tree" aria-label="File Tree">
@@ -15,7 +13,6 @@ const TREE = `<ul role="tree" aria-label="File Tree">
   ${folder('docs', file('docs/guide.md'))}
 </ul>`;
 
-const preset = (id: string) => PRESETS.find(p => p.id === id)!;
 const shown = (path: string) => getComputedStyle(document.getElementById(path)!).display !== 'none';
 
 function setup() {
@@ -62,7 +59,7 @@ describe('file tree filtering', () => {
     expect(shown('src/__tests__/a.test.ts')).toBe(false); // known: edited, not deleted
     expect(shown('src/a.ts')).toBe(false); // known: deleted but not a test
     expect(shown('src/__tests__/b.test.ts')).toBe(true); // status not known yet: left alone
-    expect(shown('docs/guide.md')).toBe(true);
+    expect(shown('docs/guide.md')).toBe(false); // docs row is fully unticked, so status does not matter
     runner.stop();
   });
 
